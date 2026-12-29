@@ -22,19 +22,22 @@ async function json(url){
   }
   throw new Error('Request failed: '+url);
 }
-function category(classKey){
-  if(classKey===359)return'mammals';
-  if(classKey===212)return'birds';
-  if(classKey===358)return'reptiles';
-  if(classKey===131)return'amphibians';
-  if(classKey===204)return'fishes';
-  if(classKey===216)return'insects';
-  if(classKey===367)return'arachnids';
+function category(className){
+  const v=String(className||'').toLowerCase().trim();
+  if(v==='mammalia')return'mammals';
+  if(v==='aves')return'birds';
+  if(v==='reptilia')return'reptiles';
+  if(v==='amphibia')return'amphibians';
+  if(['actinopterygii','chondrichthyes','myxini','petromyzonti'].includes(v))return'fishes';
+  if(v==='insecta')return'insects';
+  if(['arachnida','merostomata','pycnogonida'].includes(v))return'arachnids';
   return'other';
 }
 function goodLicense(s){
-  const v=String(s||'').toUpperCase().replaceAll('-','_').replaceAll(' ','_');
-  return LICENSES.some(x=>v.includes(x));
+  const v=String(s||'').trim().toLowerCase();
+  if(!v || /\b(nc|nd)\b|non.?commercial|no.?derivatives/.test(v))return false;
+  return /creativecommons\.org\/(publicdomain\/zero\/1\.0|licenses\/(by|by-sa)\/(2\.0|3\.0|4\.0))/.test(v)
+    || /^(cc0|cc-by|cc-by-sa)(-|_|$)/i.test(v);
 }
 function extFromType(type){
   if((type||'').includes('png'))return'png';
@@ -75,7 +78,7 @@ for(let offset=0;offset<MAX_OFFSET&&taxa.size<TARGET;offset+=PAGE){
     if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
     const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&/^https:\/\//i.test(m.identifier)&&goodLicense(m.license));
     if(!media)continue;
-    taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.classKey),className:o.class||'',country:o.country||'',locality:o.locality||'',eventDate:o.eventDate||'',media});
+    taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),className:o.class||'',country:o.country||'',locality:o.locality||'',eventDate:o.eventDate||'',media});
     if(taxa.size>=TARGET)break;
   }
   console.log('Candidate taxa: '+taxa.size+'/'+TARGET+' (offset '+offset+')');
