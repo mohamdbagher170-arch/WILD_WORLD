@@ -24,8 +24,21 @@ jobs:
         run: |
           npm install
           npm install --save-dev @capacitor/assets sharp
+      - name: Restore offline catalog and image checkpoints
+        uses: actions/cache/restore@v4
+        with:
+          path: public/offline
+          key: wild-world-offline-${{ github.run_id }}
+          restore-keys: |
+            wild-world-offline-
       - name: Build complete offline species catalog and bundle licensed photos
         run: node scripts/build-offline-catalog.mjs
+      - name: Save offline catalog checkpoints even if catalog build fails
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: public/offline
+          key: wild-world-offline-${{ github.run_id }}
       - name: Generate branded Android app icons
         run: |
           sudo apt-get update
