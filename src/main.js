@@ -46,7 +46,7 @@ function render(){
  $('#grid').innerHTML=rows.slice(0,visible).map(card).join('');
  $('#result-count').textContent=fa('نمایش '+rows.length+' از '+(total||TARGET)+' گونه','Showing '+rows.length+' of '+(total||TARGET)+' species');
  $('#empty').hidden=rows.length>0;
- $('#load-more').hidden=rows.length<=visible;
+ $('#load-more').hidden=rows.length<=visible||species.length>=TARGET;
  $('#grid').querySelectorAll('.card').forEach(c=>c.onclick=e=>{if(!e.target.closest('[data-fav]'))openDetail(+c.dataset.id)});
  $('#grid').querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.fav)});
  $('#fav-toggle').textContent=fa('♡ علاقه‌مندی‌ها','♡ Favorites');
@@ -59,21 +59,21 @@ async function loadMore(reset=false){
  if(loading)return;loading=true;$('#loading').hidden=false;
  try{
   const g=groups.find(x=>x.id===active);
-  const params=new URLSearchParams({rank:'SPECIES',status:'ACCEPTED',limit:'300',offset:String(offset),highertaxon_key:String(g?.key||1)});
+  const params=new URLSearchParams({rank:'SPECIES',status:'ACCEPTED',limit:String(Math.min(300,TARGET-species.length)),offset:String(offset),highertaxon_key:String(g?.key||1)});
   if(active==='all')params.set('highertaxon_key','1');
   if(query)params.set('q',query);
   const r=await fetch(API+'/species/search?'+params);if(!r.ok)throw Error('GBIF '+r.status);
   const data=await r.json();total=Math.min(data.count||0,TARGET);
-  const list=(data.results||[]).filter(x=>x.rank==='SPECIES'&&x.scientificName).map(x=>({key:x.key,scientificName:x.scientificName,vernacular:x.vernacularName||'',group:category(x.classKey),rank:x.rank,photo:''}));
+  const list=(data.results||[]).filter(x=>x.rank==='SPECIES'&&x.scientificName).slice(0,TARGET-species.length).map(x=>({key:x.key,scientificName:x.scientificName,vernacular:x.vernacularName||'',group:category(x.classKey),rank:x.rank,photo:''}));
   const known=new Set(species.map(x=>x.key));species.push(...list.filter(x=>!known.has(x.key)));offset+=300;
   if(species.length<TARGET&&offset<(data.count||0)&&species.length<visible+PAGE){} 
   await fillPhotos(species.slice(reset?0:Math.max(0,species.length-list.length),species.length));
- }catch(e){$('#error').textContent=fa('دریافت اطلاعات از GBIF انجام نشد. اینترنت را بررسی و دوباره تلاش کن.','Could not load GBIF data. Check your connection and retry.');$('#error').hidden=false}
- loading=false;$('#loading').hidden=true;$('#error').hidden=true;render();
+ }catch(e){$('#error').textContent=fa('دریافت اطلاعات از GBIF انجام نشد. اینترنت را بررسی و دوباره تلاش کن.','Could not load GBIF data. Check your connection and retry.');$('#error').hidden=false;$('#retry').hidden=false}
+ loading=false;$('#loading').hidden=true;$('#retry').hidden=$('#error').hidden;render();
 }
 async function fillPhotos(items){
  // Photos are requested only for the current page; this avoids thousands of simultaneous requests.
- const batch=items.slice(0,Math.max(PAGE,visible));
+ const batch=items.slice(0,PAGE);
  await Promise.all(batch.map(async s=>{if(!s.photo){s.photo=await getPhoto(s)}}));
 }
 function toggle(id){favorites.has(id)?favorites.delete(id):favorites.add(id);localStorage.setItem('ww-favs',JSON.stringify([...favorites]));render()}
