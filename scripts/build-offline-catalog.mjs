@@ -87,7 +87,7 @@ if(candidates.length<TARGET){
         const key=o.speciesKey||o.acceptedTaxonKey;
         const scientificName=o.acceptedScientificName||o.species;
         if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
-        const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&/^https:\/\/.test(m.identifier)&&goodLicense(m.license));
+        const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&String(m.identifier).startsWith('https://')&&goodLicense(m.license));
         if(!media)continue;
         taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),kingdom:o.kingdom||'Animalia',phylum:o.phylum||'',className:o.class||'',order:o.order||'',family:o.family||'',genus:o.genus||'',iucnRedListCategory:o.iucnRedListCategory||'',media});
         if(taxa.size>=TARGET)break;
