@@ -24,10 +24,10 @@ jobs:
       - name: Generate branded Android app icons
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick
+          sudo apt-get install -y imagemagick librsvg2-bin
           mkdir -p assets
-          convert -background none public/icon.svg -resize 1024x1024 assets/icon-only.png
-          convert -background '#102b20' public/splash.svg -resize 2732x2732 assets/splash.png
+          rsvg-convert -w 1024 -h 1024 public/icon.svg -o assets/icon-only.png
+          rsvg-convert -w 2732 -h 2732 public/splash.svg -o assets/splash.png
           npx capacitor-assets generate --android
       - run: npm run build
       - run: npx cap add android
