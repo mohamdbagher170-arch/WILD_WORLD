@@ -1,60 +1,101 @@
 import './style.css';
-const A=[
-[1,"ببر","Tiger","Panthera tigris","mammals","EN","جنگل‌ها و علفزارهای آسیا","گوزن، گراز و پستانداران متوسط","عموماً تنهازیست و قلمروطلب است.","ماده پس از حدود ۳ تا ۴ ماه بارداری چند توله می‌زاید.","۱۰ تا ۱۵ سال","نقش راه‌راه هر ببر منحصربه‌فرد است.","🐅","Tiger"],
-[2,"شیر","Lion","Panthera leo","mammals","VU","ساواناهای آفریقا و جنگل گیر در هند","گورخر، گاومیش و دیگر پستانداران","در گروه‌های اجتماعی به نام گله زندگی می‌کند.","بارداری حدود ۱۱۰ روز؛ معمولاً چند توله.","۱۰ تا ۱۴ سال","غرش شیر از فاصله چند کیلومتری شنیده می‌شود.","🦁","Lion"],
-[3,"فیل آفریقایی","African elephant","Loxodonta africana","mammals","EN","ساواناها و جنگل‌های آفریقا","علف، برگ، پوست درخت و میوه","در گروه‌های خانوادگی با رهبری ماده زندگی می‌کند.","بارداری نزدیک ۲۲ ماه و معمولاً یک بچه.","۶۰ تا ۷۰ سال","خرطوم برای بوکشیدن، نوشیدن و جابه‌جایی کاربرد دارد.","🐘","African bush elephant"],
-[4,"گرگ خاکستری","Gray wolf","Canis lupus","mammals","LC","جنگل‌ها، کوهستان‌ها و دشت‌های نیم‌کره شمالی","گوزن، خرگوش و جوندگان","در گروه‌های خانوادگی زندگی می‌کند و زوزه می‌کشد.","توله‌ها معمولاً در لانه به دنیا می‌آیند.","۶ تا ۸ سال","گرگ‌ها با زوزه با یکدیگر ارتباط برقرار می‌کنند.","🐺","Wolf"],
-[5,"روباه سرخ","Red fox","Vulpes vulpes","mammals","LC","جنگل، دشت، کوهستان و حاشیه شهرها","جوندگان، پرندگان، حشرات و میوه","اغلب تنها غذا می‌جوید و بسیار سازگار است.","چند توله در لانه متولد می‌شوند.","۲ تا ۵ سال","از گسترده‌ترین پراکندگی‌ها میان پستانداران خشکی‌زی برخوردار است.","🦊","Red fox"],
-[6,"پاندای بزرگ","Giant panda","Ailuropoda melanoleuca","mammals","VU","جنگل‌های کوهستانی بامبو در چین","بیشتر ساقه و برگ بامبو","بیشتر وقت خود را به خوردن و استراحت می‌گذراند.","اغلب یک توله زنده می‌ماند.","۱۵ تا ۲۰ سال","دستگاه گوارش پاندا با وجود رژیم گیاهی شبیه خرس‌هاست.","🐼","Giant panda"],
-[7,"زرافه","Giraffe","Giraffa camelopardalis","mammals","VU","ساواناها و جنگل‌های باز آفریقا","برگ و شاخه درختان","با زبان بلند خود برگ می‌چیند.","پس از حدود ۱۵ ماه معمولاً یک نوزاد می‌زاید.","۲۰ تا ۲۵ سال","الگوی لکه‌های بدن هر زرافه متفاوت است.","🦒","Giraffe"],
-[8,"خرس قهوه‌ای","Brown bear","Ursus arctos","mammals","LC","جنگل‌ها و کوهستان‌های اوراسیا و آمریکای شمالی","گیاهان، میوه، حشرات، ماهی و پستانداران","اغلب تنهازیست است و در مناطق سرد زمستان‌خوابی می‌کند.","توله‌ها در پناهگاه زمستانی مادر متولد می‌شوند.","۲۰ تا ۳۰ سال","خرس قهوه‌ای برای یافتن غذا مسافت زیادی طی می‌کند.","🐻","Brown bear"],
-[9,"دلفین بینی‌بطری","Bottlenose dolphin","Tursiops truncatus","aquatic","LC","آب‌های گرم و معتدل دریاها و اقیانوس‌ها","ماهی، ماهی مرکب و سخت‌پوستان","اجتماعی است و از پژواک‌یابی استفاده می‌کند.","معمولاً یک بچه پس از حدود یک سال بارداری.","۲۰ تا ۴۰ سال","دلفین‌ها برای شناسایی یکدیگر سوت‌های ویژه دارند.","🐬","Bottlenose dolphin"],
-[10,"نهنگ آبی","Blue whale","Balaenoptera musculus","aquatic","EN","اقیانوس‌های سراسر جهان","کریل و سخت‌پوستان ریز دریایی","مهاجرت‌های طولانی دارد و اغلب تنها یا در گروه کوچک است.","بارداری حدود ۱۰ تا ۱۲ ماه.","۷۰ تا ۹۰ سال","بزرگ‌ترین جانور شناخته‌شده تاریخ زمین است.","🐋","Blue whale"],
-[11,"اختاپوس غول‌پیکر","Giant Pacific octopus","Enteroctopus dofleini","aquatic","NE","آب‌های سرد شمال اقیانوس آرام","خرچنگ، صدف و ماهی","باهوش و معمولاً تنهازیست؛ رنگ و بافت پوست را تغییر می‌دهد.","ماده تخم‌ها را نگهداری می‌کند.","۳ تا ۵ سال","دقیقاً هشت بازو دارد.","🐙","Giant Pacific octopus"],
-[12,"کوسه سفید بزرگ","Great white shark","Carcharodon carcharias","aquatic","VU","آب‌های ساحلی و اقیانوسی معتدل","ماهی‌ها، سفره‌ماهی‌ها و پستانداران دریایی","شکارچی فعالی است و از حس‌های تخصصی بهره می‌برد.","جنین‌ها در بدن مادر رشد می‌کنند.","بیش از ۵۰ سال","اسکلت کوسه از غضروف ساخته شده است.","🦈","Great white shark"],
-[13,"پنگوئن امپراتور","Emperor penguin","Aptenodytes forsteri","birds","NT","یخ‌های دریایی و سواحل جنوبگان","ماهی، کریل و ماهی مرکب","در کلونی‌های بزرگ گرد هم می‌آیند.","نر تخم را روی پاهایش گرم نگه می‌دارد.","۱۵ تا ۲۰ سال","بزرگ‌ترین گونه پنگوئن زنده است.","🐧","Emperor penguin"],
-[14,"عقاب طلایی","Golden eagle","Aquila chrysaetos","birds","LC","کوهستان‌ها و مناطق باز نیم‌کره شمالی","خرگوش، پرندگان و پستانداران کوچک","در قلمروهای وسیع شکار می‌کند.","روی صخره یا درخت آشیانه می‌سازد.","۲۰ تا ۳۰ سال","از جریان هوای گرم برای اوج‌گیری استفاده می‌کند.","🦅","Golden eagle"],
-[15,"جغد انبار","Barn owl","Tyto alba","birds","LC","زمین‌های کشاورزی و علفزارها","بیشتر موش‌ها و جوندگان کوچک","شب‌فعال است و با شنوایی دقیق شکار می‌کند.","در حفره‌ها آشیانه می‌سازد و چند تخم می‌گذارد.","چند سال","چهره قلبی‌شکل به هدایت صدا کمک می‌کند.","🦉","Barn owl"],
-[16,"فلامینگو بزرگ","Greater flamingo","Phoenicopterus roseus","birds","LC","تالاب‌های شور و دریاچه‌های کم‌عمق","جلبک و سخت‌پوستان ریز","در گروه‌های بزرگ زندگی می‌کند.","در کلونی‌ها آشیانه گلی می‌سازد.","بیش از ۳۰ سال","رنگ صورتی از رنگدانه‌های غذا ناشی می‌شود.","🦩","Greater flamingo"],
-[17,"شاه‌کبرا","King cobra","Ophiophagus hannah","reptiles","VU","جنگل‌های جنوب و جنوب‌شرق آسیا","بیشتر مارهای دیگر","معمولاً از برخورد دوری می‌کند.","ماده برای تخم‌ها لانه می‌سازد.","حدود ۲۰ سال","طولانی‌ترین مار سمی جهان است.","🐍","King cobra"],
-[18,"تمساح آب‌شور","Saltwater crocodile","Crocodylus porosus","reptiles","LC","رودخانه‌ها، خورها و سواحل آسیا و اقیانوسیه","ماهی، پرندگان و پستانداران","شکارچی کمین‌گر آب شور و شیرین است.","ماده در لانه گیاهی تخم‌گذاری می‌کند.","۵۰ تا ۷۰ سال","بزرگ‌ترین خزنده زنده امروزی است.","🐊","Saltwater crocodile"],
-[19,"اژدهای کومودو","Komodo dragon","Varanus komodoensis","reptiles","EN","چند جزیره اندونزی","گوزن، گراز و لاشه جانوران","بیشتر تنهازیست است.","ماده تخم‌ها را در لانه می‌گذارد.","حدود ۳۰ سال","بزرگ‌ترین مارمولک زنده جهان است.","🦎","Komodo dragon"],
-[20,"لاک‌پشت سبز دریایی","Green sea turtle","Chelonia mydas","reptiles","EN","دریاهای گرمسیری و نیمه‌گرمسیری","بالغ‌ها عمدتاً علف دریایی و جلبک","میان محل تغذیه و تخم‌گذاری مهاجرت می‌کند.","تخم‌ها در ساحل ماسه‌ای دفن می‌شوند.","چندین دهه","نامش به رنگ چربی زیر پوست مربوط است.","🐢","Green sea turtle"],
-[21,"قورباغه درختی چشم‌قرمز","Red-eyed tree frog","Agalychnis callidryas","amphibians","LC","جنگل‌های بارانی آمریکای مرکزی","حشرات و بندپایان کوچک","شب‌فعال و بیشتر روی برگ‌هاست.","تخم‌ها را روی برگ بالای آب می‌گذارد.","حدود ۵ سال","رنگ روشن می‌تواند شکارچی را غافلگیر کند.","🐸","Red-eyed tree frog"],
-[22,"پروانه شهریار","Monarch butterfly","Danaus plexippus","insects","EN","زیستگاه‌های باز آمریکای شمالی","کرم‌ها از استبرق؛ بالغ‌ها شهد گل","برخی جمعیت‌ها مهاجرت فصلی طولانی دارند.","تخم‌ها روی گیاه میزبان گذاشته می‌شوند.","چند هفته تا چند ماه","برخی نسل‌ها هزاران کیلومتر مهاجرت می‌کنند.","🦋","Monarch butterfly"],
-[23,"زنبور عسل غربی","Western honey bee","Apis mellifera","insects","NE","زیستگاه‌های متنوع و کندوها","شهد و گرده گل","در کلونی با تقسیم کار زندگی می‌کند.","ملکه تخم‌گذاری می‌کند و کلونی رشد می‌کند.","کارگر چند هفته؛ ملکه چند سال","با رقص جهت و فاصله غذا را نشان می‌دهد.","🐝","Western honey bee"],
-[24,"مورچه برگ‌بُر","Leafcutter ant","Atta cephalotes","insects","NE","جنگل‌های گرمسیری آمریکای مرکزی و جنوبی","قارچی که با برگ‌ها پرورش می‌دهد","برگ‌ها را قطعه‌قطعه کرده به لانه می‌برد.","ملکه کلونی تازه‌ای بنیان می‌گذارد.","ملکه چندین سال","برگ را مستقیم نمی‌خورد؛ قارچ پرورش می‌دهد.","🐜","Atta cephalotes"],
-[25,"سوسک کرگدنی","Rhinoceros beetle","Oryctes nasicornis","insects","NE","جنگل‌ها، باغ‌ها و چوب پوسیده","مواد گیاهی پوسیده و شیره گیاه","نرها شاخی برای رقابت دارند.","تخم‌ها در مواد آلی پوسیده قرار می‌گیرند.","چرخه یک تا چند سال","شاخ برای رقابت است، نه نیش‌زدن.","🪲","European rhinoceros beetle"],
-[26,"عنکبوت جهنده","Jumping spider","Salticidae","arachnids","NE","جنگل، چمنزار، باغ و شهر","حشرات و بندپایان کوچک","بینایی خوبی دارد و با جهش شکار می‌کند.","ماده تخم‌ها را در کیسه ابریشمی نگه می‌دارد.","حدود یک سال یا بیشتر","برای شکار تور گسترده نمی‌سازد.","🕷️","Jumping spider"],
-[27,"رتیل گلیات","Goliath birdeater","Theraphosa blondi","arachnids","NE","جنگل‌های بارانی شمال آمریکای جنوبی","حشرات، کرم‌ها و جانوران کوچک","شب‌فعال و در لانه زمینی پنهان می‌شود.","ماده کیسه تخم می‌سازد.","ماده‌ها بیش از ۱۰ سال","با وجود نامش، پرنده‌خواری غذای معمولش نیست.","🕸️","Goliath birdeater"],
-[28,"عقرب امپراتور","Emperor scorpion","Pandinus imperator","arachnids","NE","جنگل‌های گرمسیری غرب آفریقا","حشرات و بندپایان کوچک","شب‌ها فعال است و روز پنهان می‌شود.","بچه‌ها زنده متولد می‌شوند.","۵ تا ۸ سال","از بزرگ‌ترین گونه‌های عقرب شناخته‌شده است.","🦂","Emperor scorpion"],
-[29,"گوریل کوهستانی","Mountain gorilla","Gorilla beringei beringei","mammals","EN","جنگل‌های کوهستانی مرکز آفریقا","برگ، ساقه، جوانه و میوه","در گروه خانوادگی زندگی می‌کند.","بارداری حدود هشت‌ونیم ماه؛ معمولاً یک نوزاد.","۳۵ تا ۴۰ سال","بیشتر روز را به تغذیه و استراحت می‌گذراند.","🦍","Mountain gorilla"],
-[30,"پلاتیپوس","Platypus","Ornithorhynchus anatinus","mammals","NT","رودخانه‌های شرق استرالیا و تاسمانی","لارو حشرات آبزی و سخت‌پوستان کوچک","در آب شکار می‌کند و منقار حسگر دارد.","پستاندار تخم‌گذار است؛ مادر به نوزاد شیر می‌دهد.","۱۰ تا ۱۷ سال","منقاری شبیه اردک دارد اما پستاندار است.","🦆","Platypus"]
+
+const API='https://api.gbif.org/v1';
+const INAT='https://api.inaturalist.org/v1';
+const PAGE=30, TARGET=5000;
+const groups=[
+ {id:'all',fa:'همه جانوران',en:'All animals',icon:'✦',key:null},
+ {id:'mammals',fa:'پستانداران',en:'Mammals',icon:'🐾',key:359},
+ {id:'birds',fa:'پرندگان',en:'Birds',icon:'🪽',key:212},
+ {id:'reptiles',fa:'خزندگان',en:'Reptiles',icon:'🦎',key:358},
+ {id:'amphibians',fa:'دوزیستان',en:'Amphibians',icon:'🐸',key:131},
+ {id:'fishes',fa:'ماهیان',en:'Fishes',icon:'🐟',key:204},
+ {id:'insects',fa:'حشرات',en:'حشرات',icon:'🦋',key:216},
+ {id:'arachnids',fa:'عنکبوتیان',en:'Arachnids',icon:'🕷️',key:367},
+ {id:'other',fa:'سایر جانوران',en:'Other animals',icon:'🪼',key:1}
 ];
-const G=[["all","همه","All","✦"],["mammals","پستانداران","Mammals","🐾"],["aquatic","آبزیان","Aquatic","🐬"],["birds","پرندگان","Birds","🦅"],["reptiles","خزندگان","Reptiles","🦎"],["amphibians","دوزیستان","Amphibians","🐸"],["insects","حشرات","Insects","🦋"],["arachnids","عنکبوتیان","Arachnids","🕷️"]];
-const S={LC:"کمترین نگرانی",NT:"نزدیک به تهدید",VU:"آسیب‌پذیر",EN:"در خطر",CR:"در بحران",NE:"ارزیابی‌نشده",DD:"داده ناکافی"};
-let lang="fa",group="all",favOnly=false,q="",favs=new Set(JSON.parse(localStorage.getItem("ww-favs")||"[]"));
-const $=s=>document.querySelector(s), tr=(fa,en)=>lang==="fa"?fa:en;
+let lang='fa', active='all', query='', favorites=new Set(JSON.parse(localStorage.getItem('ww-favs')||'[]'));
+let species=[], visible=PAGE, loading=false, offset=0, total=0, searchTimer, imageCache=new Map(), detailCache=new Map();
+const $=s=>document.querySelector(s), fa=(x,y)=>lang==='fa'?x:y;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function category(key){
+ if(key===359)return'mammals'; if(key===212)return'birds'; if(key===358)return'reptiles'; if(key===131)return'amphibians'; if(key===204)return'fishes'; if(key===216)return'insects'; if(key===367)return'arachnids'; return'other';
+}
+function groupName(id){const g=groups.find(x=>x.id===id);return lang==='fa'?g?.fa:g?.en}
+function imageFallback(name){return 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=700&auto=format&fit=crop'}
+async function getPhoto(s){
+ if(imageCache.has(s.key))return imageCache.get(s.key);
+ try{
+  const r=await fetch(INAT+'/taxa?q='+encodeURIComponent(s.scientificName)+'&per_page=1');
+  if(!r.ok)throw 0; const j=await r.json(); const t=j.results?.[0];
+  const photo=t?.default_photo?.medium_url||t?.default_photo?.square_url||'';
+  imageCache.set(s.key,photo); return photo;
+ }catch{imageCache.set(s.key,'');return ''}
+}
+function card(s){
+ const img=s.photo||'';
+ return '<article class="card" data-id="'+s.key+'"><div class="photo">'+(img?'<img loading="lazy" src="'+esc(img)+'" alt="'+esc(s.scientificName)+'" onerror="this.parentElement.classList.add(\'no-photo\');this.remove()">':'<div class="photo-wait">🌿</div>')+'<span class="tag">'+esc(groupName(s.group))+'</span><button class="heart '+(favorites.has(s.key)?'saved':'')+'" data-fav="'+s.key+'" aria-label="favorite">'+(favorites.has(s.key)?'♥':'♡')+'</button></div><div class="card-info"><h3>'+esc(s.vernacular||s.scientificName)+'</h3><i>'+esc(s.scientificName)+'</i><div class="card-foot"><span>GBIF · '+(s.rank||'SPECIES')+'</span><b>↗</b></div></div></article>';
+}
 function render(){
- document.documentElement.lang=lang;document.documentElement.dir=lang==="fa"?"rtl":"ltr";
- $("#language").textContent=lang==="fa"?"EN":"فا";
- $("#search").placeholder=tr("نام جانور یا نام علمی را جست‌وجو کن...","Search animal or scientific name...");
- $("#cats").innerHTML=G.map(g=>'<button class="chip '+(g[0]===group?"on":"")+'" data-group="'+g[0]+'">'+g[3]+' '+tr(g[1],g[2])+'</button>').join("");
- $("#cats").querySelectorAll("button").forEach(b=>b.onclick=()=>{group=b.dataset.group;favOnly=false;render()});
- let rows=A.filter(a=>(group==="all"||a[4]===group)&&(!favOnly||favs.has(a[0]))&&(!q||[a[1],a[2],a[3]].some(x=>x.toLowerCase().includes(q.toLowerCase()))));
- $("#grid").innerHTML=rows.map(a=>'<article class="card" data-id="'+a[0]+'"><div class="visual '+a[4]+'"><span>'+a[12]+'</span><button class="heart" data-fav="'+a[0]+'">'+(favs.has(a[0])?"♥":"♡")+'</button><small>'+G.find(g=>g[0]===a[4])[lang==="fa"?1:2]+'</small></div><div class="body"><i>'+a[3]+'</i><h3>'+tr(a[1],a[2])+'</h3><p>'+a[6]+'</p><footer>'+tr("وضعیت حفاظتی","Conservation")+' · '+a[5]+' <b>↗</b></footer></div></article>').join("");
- $("#empty").hidden=rows.length>0;$("#title").textContent=favOnly?tr("علاقه‌مندی‌های من","My favorites"):tr("گونه‌های منتخب","Featured species");
- $("#grid").querySelectorAll(".card").forEach(c=>c.onclick=e=>{if(!e.target.closest("[data-fav]"))detail(+c.dataset.id)});
- $("#grid").querySelectorAll("[data-fav]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.fav)});
- $("#favorites").textContent=favOnly?tr("نمایش همه","Show all"):"♡ "+tr("علاقه‌مندی‌ها","Favorites");
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+ $('#language').textContent=lang==='fa'?'EN':'فا';
+ $('#search').placeholder=fa('نام فارسی، انگلیسی یا علمی جانور را جست‌وجو کن...','Search common or scientific name...');
+ $('#categories').innerHTML=groups.map(g=>'<button class="chip '+(active===g.id?'active':'')+'" data-group="'+g.id+'">'+g.icon+' '+(lang==='fa'?g.fa:g.en)+'</button>').join('');
+ $('#categories').querySelectorAll('button').forEach(b=>b.onclick=()=>{active=b.dataset.group;loadCategory()});
+ const rows=species.filter(s=>(active==='all'||s.group===active)&&(!query||(s.scientificName+' '+(s.vernacular||'')).toLowerCase().includes(query.toLowerCase()))&&(!$('#fav-toggle').classList.contains('selected')||favorites.has(s.key)));
+ $('#grid').innerHTML=rows.slice(0,visible).map(card).join('');
+ $('#result-count').textContent=fa('نمایش '+rows.length+' از '+(total||TARGET)+' گونه','Showing '+rows.length+' of '+(total||TARGET)+' species');
+ $('#empty').hidden=rows.length>0;
+ $('#load-more').hidden=rows.length<=visible;
+ $('#grid').querySelectorAll('.card').forEach(c=>c.onclick=e=>{if(!e.target.closest('[data-fav]'))openDetail(+c.dataset.id)});
+ $('#grid').querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggle(+b.dataset.fav)});
+ $('#fav-toggle').textContent=fa('♡ علاقه‌مندی‌ها','♡ Favorites');
 }
-function toggle(id){favs.has(id)?favs.delete(id):favs.add(id);localStorage.setItem("ww-favs",JSON.stringify([...favs]));render()}
-function detail(id){let a=A.find(x=>x[0]===id);let fields=[[tr("زیستگاه طبیعی","Habitat"),a[6]],[tr("تغذیه","Diet"),a[7]],[tr("رفتار","Behavior"),a[8]],[tr("تولیدمثل","Reproduction"),a[9]],[tr("طول عمر","Lifespan"),a[10]],[tr("دانستنی جالب","Did you know?"),a[11]]];
- $("#detail").innerHTML='<div class="dhero"><span>'+a[12]+'</span><div><i>'+a[3]+'</i><h2>'+tr(a[1],a[2])+'</h2><p>'+tr("وضعیت حفاظتی","Conservation")+': '+(S[a[5]]||a[5])+' ('+a[5]+')</p></div><button id="dfav">'+(favs.has(id)?"♥":"♡")+'</button></div><div class="fields">'+fields.map(f=>'<section><h3>'+f[0]+'</h3><p>'+f[1]+'</p></section>').join("")+'</div><p class="note">'+tr("این اطلاعات خلاصه آموزشی است. کدهای حفاظتی باید با ارزیابی به‌روز IUCN بررسی شوند.","Educational summary. Check current IUCN assessments for authoritative conservation status.")+' <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(a[13])+'">'+tr("مطالعه بیشتر","Read more")+' ↗</a></p>';
- $("#modal").hidden=false;document.body.classList.add("locked");$("#dfav").onclick=()=>{toggle(id);detail(id)};
+async function loadCategory(){
+ species=[];offset=0;visible=PAGE;total=0;$('#grid').innerHTML='';$('#loading').hidden=false;$('#empty').hidden=true;
+ await loadMore(true);
 }
-$("#search").oninput=e=>{q=e.target.value;favOnly=false;render()};
-$("#favorites").onclick=()=>{favOnly=!favOnly;group="all";render()};
-$("#language").onclick=()=>{lang=lang==="fa"?"en":"fa";render()};
-document.addEventListener("click",e=>{if(e.target.matches("[data-close]")){$("#modal").hidden=true;document.body.classList.remove("locked")}});
-render();
+async function loadMore(reset=false){
+ if(loading)return;loading=true;$('#loading').hidden=false;
+ try{
+  const g=groups.find(x=>x.id===active);
+  const params=new URLSearchParams({rank:'SPECIES',status:'ACCEPTED',limit:'300',offset:String(offset),highertaxon_key:String(g?.key||1)});
+  if(active==='all')params.set('highertaxon_key','1');
+  if(query)params.set('q',query);
+  const r=await fetch(API+'/species/search?'+params);if(!r.ok)throw Error('GBIF '+r.status);
+  const data=await r.json();total=Math.min(data.count||0,TARGET);
+  const list=(data.results||[]).filter(x=>x.rank==='SPECIES'&&x.scientificName).map(x=>({key:x.key,scientificName:x.scientificName,vernacular:x.vernacularName||'',group:category(x.classKey),rank:x.rank,photo:''}));
+  const known=new Set(species.map(x=>x.key));species.push(...list.filter(x=>!known.has(x.key)));offset+=300;
+  if(species.length<TARGET&&offset<(data.count||0)&&species.length<visible+PAGE){} 
+  await fillPhotos(species.slice(reset?0:Math.max(0,species.length-list.length),species.length));
+ }catch(e){$('#error').textContent=fa('دریافت اطلاعات از GBIF انجام نشد. اینترنت را بررسی و دوباره تلاش کن.','Could not load GBIF data. Check your connection and retry.');$('#error').hidden=false}
+ loading=false;$('#loading').hidden=true;$('#error').hidden=true;render();
+}
+async function fillPhotos(items){
+ // Photos are requested only for the current page; this avoids thousands of simultaneous requests.
+ const batch=items.slice(0,Math.max(PAGE,visible));
+ await Promise.all(batch.map(async s=>{if(!s.photo){s.photo=await getPhoto(s)}}));
+}
+function toggle(id){favorites.has(id)?favorites.delete(id):favorites.add(id);localStorage.setItem('ww-favs',JSON.stringify([...favorites]));render()}
+async function openDetail(id){
+ const s=species.find(x=>x.key===id);if(!s)return;
+ $('#modal').hidden=false;document.body.classList.add('locked');
+ $('#detail').innerHTML='<div class="detail-loading">در حال دریافت اطلاعات گونه…</div>';
+ let extra=detailCache.get(id);
+ if(!extra){
+  try{const [v,p]=await Promise.all([fetch(API+'/species/'+id+'/vernacularNames').then(r=>r.json()).catch(()=>({results:[]})),getPhoto(s)]);
+   const names=(v.results||[]);const persian=names.find(n=>/^persian$/i.test(n.language)||/فارسی/.test(n.vernacularName||''));const english=names.find(n=>/^eng$/i.test(n.language));
+   extra={persian:persian?.vernacularName||'',english:english?.vernacularName||'',photo:p};detailCache.set(id,extra);
+  }catch{extra={}}
+ }
+ const title=lang==='fa'?(extra.persian||s.vernacular||s.scientificName):(extra.english||s.vernacular||s.scientificName);
+ $('#detail').innerHTML='<div class="detail-photo">'+(extra.photo?'<img src="'+esc(extra.photo)+'" alt="'+esc(s.scientificName)+'">':'<div>🌿</div>')+'<button id="detail-fav" class="heart '+(favorites.has(id)?'saved':'')+'">'+(favorites.has(id)?'♥':'♡')+'</button></div><div class="detail-content"><span class="eyebrow">'+esc(groupName(s.group))+' · '+esc(s.rank)+'</span><h2>'+esc(title)+'</h2><i>'+esc(s.scientificName)+'</i><section><h3>'+fa('شناسه علمی GBIF','GBIF taxon ID')+'</h3><p>'+s.key+'</p></section><section><h3>'+fa('درباره اطلاعات','About this record')+'</h3><p>'+fa('این رکورد از پایگاه جهانی تنوع زیستی GBIF دریافت شده است. جزئیات علمی تکمیلی در صفحه منبع قابل مشاهده است.','This taxonomic record is retrieved from the GBIF global biodiversity database. See the source for additional details.')+'</p></section><a class="source" target="_blank" rel="noopener" href="https://www.gbif.org/species/'+s.key+'">'+fa('مشاهده رکورد معتبر در GBIF','View verified GBIF record')+' ↗</a></div>';
+ $('#detail-fav').onclick=()=>toggle(id);
+}
+$('#search').addEventListener('input',e=>{query=e.target.value.trim();clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(query.length>=2){active='all';loadCategory()}else if(!query){active='all';loadCategory()}},450)});
+$('#language').onclick=()=>{lang=lang==='fa'?'en':'fa';render()};
+$('#fav-toggle').onclick=()=>{$('#fav-toggle').classList.toggle('selected');render()};
+$('#load-more').onclick=async()=>{visible+=PAGE;if(species.length<visible&&species.length<TARGET)await loadMore();else{await fillPhotos(species.slice(visible-PAGE,visible));render()}};
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]')){$('#modal').hidden=true;document.body.classList.remove('locked')}});
+$('#retry').onclick=()=>loadCategory();
+loadCategory();
