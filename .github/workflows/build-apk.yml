@@ -20,7 +20,9 @@ jobs:
       - name: Install dependencies
         run: |
           npm install
-          npm install --save-dev @capacitor/assets
+          npm install --save-dev @capacitor/assets sharp
+      - name: Build complete offline species catalog and bundle licensed photos
+        run: node scripts/build-offline-catalog.mjs
       - name: Generate branded Android app icons
         run: |
           sudo apt-get update
@@ -45,7 +47,7 @@ jobs:
           exit 1
       - uses: actions/upload-artifact@v4
         with:
-          name: WILD-WORLD-500-SPECIES-APK
+          name: WILD-WORLD-OFFLINE-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
