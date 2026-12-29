@@ -1,4 +1,7 @@
 name: Build WILD WORLD APK
+concurrency:
+  group: wild-world-offline-apk
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
