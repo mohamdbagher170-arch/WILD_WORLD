@@ -21,8 +21,22 @@ jobs:
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
-      - working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Build Android APK (retry transient Maven errors)
+        working-directory: android
+        shell: bash
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt of 4"
+            if ./gradlew assembleDebug --no-daemon; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              echo "Build failed; waiting before retry..."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: WILD-WORLD-debug-APK
