@@ -69,51 +69,44 @@ async function mapLimit(items,limit,fn){
 }
 await fs.mkdir(IMG,{recursive:true});
 const taxa=new Map();
-for(let offset=0;offset<MAX_OFFSET&&taxa.size<TARGET;offset+=PAGE){
-  const url=API+'/occurrence/search?kingdomKey=1&media_type=StillImage&limit='+PAGE+'&offset='+offset;
-  const page=await json(url);
-  for(const o of page.results||[]){
-    const key=o.speciesKey||o.acceptedTaxonKey;
-    const scientificName=o.acceptedScientificName||o.species;
-    if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
-    const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&/^https:\/\//i.test(m.identifier)&&goodLicense(m.license));
-    if(!media)continue;
-    taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),className:o.class||'',country:o.country||'',locality:o.locality||'',eventDate:o.eventDate||'',media});
+let exhausted=false;
+for(let base=0;base<MAX_OFFSET&&taxa.size<TARGET&&!exhausted;base+=PAGE*8){
+  const offsets=Array.from({length:8},(_,i)=>base+i*PAGE).filter(x=>x<MAX_OFFSET);
+  const pages=await Promise.all(offsets.map(async offset=>{
+    const url=API+'/occurrence/search?kingdomKey=1&media_type=StillImage&limit='+PAGE+'&offset='+offset;
+    return {offset,page:await json(url)};
+  }));
+  pages.sort((x,y)=>x.offset-y.offset);
+  for(const {offset,page} of pages){
+    for(const o of page.results||[]){
+      const key=o.speciesKey||o.acceptedTaxonKey;
+      const scientificName=o.acceptedScientificName||o.species;
+      if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
+      const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&/^https:\/\//i.test(m.identifier)&&goodLicense(m.license));
+      if(!media)continue;
+      taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),className:o.class||'',media});
+      if(taxa.size>=TARGET)break;
+    }
     if(taxa.size>=TARGET)break;
+    if(page.endOfRecords||!(page.results||[]).length)exhausted=true;
   }
-  console.log('Candidate taxa: '+taxa.size+'/'+TARGET+' (offset '+offset+')');
-  if(page.endOfRecords||!(page.results||[]).length)break;
+  console.log('Candidate taxa: '+taxa.size+'/'+TARGET+' (scanned through offset '+(base+PAGE*8-PAGE)+')');
 }
 const candidates=[...taxa.values()];
 if(candidates.length<TARGET)throw new Error('Only '+candidates.length+' unique taxa with reusable image records found; refusing to build a misleading 5,000-species APK.');
 const records=[];
 let completed=0,failed=0,totalBytes=0;
-await mapLimit(candidates,8,async(t)=>{
+await mapLimit(candidates,16,async(t)=>{
   const filename=String(t.key)+'.webp';
   const filepath=path.join(IMG,filename);
   try{
     const bytes=await downloadImage(t.media.identifier,filepath);
     totalBytes+=bytes;
-    const speciesUrl=API+'/species/'+t.key;
-    let taxon={};
-    try{taxon=await json(speciesUrl);}catch{}
-    let descriptions=[];
-    let names=[];
-    try{descriptions=(await json(speciesUrl+'/descriptions')).results||[];}catch{}
-    try{names=(await json(speciesUrl+'/vernacularNames')).results||[];}catch{}
-    const faName=names.find(x=>/^persian$/i.test(x.language)||/فارسی/.test(x.vernacularName||''))?.vernacularName||'';
-    const enName=names.find(x=>/^eng$/i.test(x.language))?.vernacularName||t.commonName||'';
-    const description=descriptions.find(x=>x.description&&x.language==='eng')?.description||descriptions.find(x=>x.description)?.description||'';
     records.push({
-      key:t.key,scientificName:t.scientificName,commonName:faName||enName||t.commonName||'',
-      englishName:enName,group:t.group,className:t.className,offline:true,
+      key:t.key,scientificName:t.scientificName,commonName:t.commonName||'',
+      englishName:t.commonName||'',group:t.group,className:t.className,offline:true,
       photo:{url:'/offline/images/'+filename,creator:t.media.creator||t.media.rightsHolder||'GBIF media contributor',license:t.media.license||'',reference:t.media.references||t.media.identifier,occurrence:t.media.key||null},
-      facts:{
-        description:description.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim(),
-        habitat:[t.country,t.locality].filter(Boolean).join(' — '),
-        diet:'',behavior:'',reproduction:'',lifespan:'',enemies:'',predators:'',prey:'',
-        status:taxon.taxonomicStatus||''
-      },
+      facts:{description:'',habitat:'',diet:'',behavior:'',reproduction:'',lifespan:'',enemies:'',predators:'',prey:'',status:''},
       source:{gbif:'https://www.gbif.org/species/'+t.key,occurrence:t.media.references||''}
     });
   }catch(e){
@@ -122,7 +115,7 @@ await mapLimit(candidates,8,async(t)=>{
     console.warn('Skipped '+t.scientificName+': '+e.message);
   }
   completed++;
-  if(completed%50===0)console.log('Images '+completed+'/'+candidates.length+'; usable '+records.length+'; failed '+failed);
+  if(completed%25===0)console.log('Images '+completed+'/'+candidates.length+'; usable '+records.length+'; failed '+failed);
 });
 records.sort((a,b)=>a.scientificName.localeCompare(b.scientificName));
 if(records.length<TARGET)throw new Error('Only '+records.length+' valid bundled images remained after download; target is '+TARGET+'.');
