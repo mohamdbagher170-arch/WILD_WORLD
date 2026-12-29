@@ -77,27 +77,36 @@ try {
 } catch {}
 if(candidates.length<TARGET){
   const taxa=new Map(candidates.map(t=>[t.key,t]));
-  let exhausted=false;
-  for(let base=0;base<MAX_OFFSET&&taxa.size<TARGET&&!exhausted;base+=PAGE*8){
-    const offsets=Array.from({length:8},(_,i)=>base+i*PAGE).filter(x=>x<MAX_OFFSET);
-    const pages=await Promise.all(offsets.map(async offset=>({offset,page:await json(API+'/occurrence/search?kingdomKey=1&media_type=StillImage&limit='+PAGE+'&offset='+offset)})));
-    pages.sort((x,y)=>x.offset-y.offset);
-    for(const {offset,page} of pages){
-      for(const o of page.results||[]){
-        const key=o.speciesKey||o.acceptedTaxonKey;
-        const scientificName=o.acceptedScientificName||o.species;
-        if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
-        const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&String(m.identifier).startsWith('https://')&&goodLicense(m.license));
-        if(!media)continue;
-        taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),kingdom:o.kingdom||'Animalia',phylum:o.phylum||'',className:o.class||'',order:o.order||'',family:o.family||'',genus:o.genus||'',iucnRedListCategory:o.iucnRedListCategory||'',media});
+  const classData=await json(API+'/species/search?rank=CLASS&higherTaxonKey=1&limit=1000');
+  const classes=(classData.results||[]).filter(x=>x.key).map(x=>({key:x.key,name:x.scientificName||''}));
+  console.log('Searching '+classes.length+' animal classes for additional licensed species photos.');
+  for(const cls of classes){
+    if(taxa.size>=TARGET)break;
+    let exhausted=false;
+    for(let base=0;base<MAX_OFFSET&&taxa.size<TARGET&&!exhausted;base+=PAGE*8){
+      const offsets=Array.from({length:8},(_,i)=>base+i*PAGE).filter(x=>x<MAX_OFFSET);
+      const pages=await Promise.all(offsets.map(async offset=>{
+        const limit=Math.min(PAGE,MAX_OFFSET-offset);
+        return {offset,page:await json(API+'/occurrence/search?classKey='+cls.key+'&media_type=StillImage&limit='+limit+'&offset='+offset)};
+      }));
+      pages.sort((x,y)=>x.offset-y.offset);
+      for(const {page} of pages){
+        for(const o of page.results||[]){
+          const key=o.speciesKey||o.acceptedTaxonKey;
+          const scientificName=o.acceptedScientificName||o.species;
+          if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
+          const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&String(m.identifier).startsWith('https://')&&goodLicense(m.license));
+          if(!media)continue;
+          taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),kingdom:o.kingdom||'Animalia',phylum:o.phylum||'',className:o.class||'',order:o.order||'',family:o.family||'',genus:o.genus||'',iucnRedListCategory:o.iucnRedListCategory||'',media});
+          if(taxa.size>=TARGET)break;
+        }
         if(taxa.size>=TARGET)break;
+        if(page.endOfRecords||!(page.results||[]).length)exhausted=true;
       }
-      if(taxa.size>=TARGET)break;
-      if(page.endOfRecords||!(page.results||[]).length)exhausted=true;
+      candidates=[...taxa.values()];
+      await fs.writeFile(CANDIDATE_FILE,JSON.stringify(candidates));
+      console.log('Candidate taxa checkpoint ('+cls.name+'): '+candidates.length+'/'+TARGET);
     }
-    candidates=[...taxa.values()];
-    await fs.writeFile(CANDIDATE_FILE,JSON.stringify(candidates));
-    console.log('Candidate taxa checkpoint: '+candidates.length+'/'+TARGET);
   }
 }
 
