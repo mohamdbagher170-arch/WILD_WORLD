@@ -6,6 +6,8 @@ const API='https://api.gbif.org/v1';
 const TARGET=5000;
 const OUT='public/offline';
 const IMG=path.join(OUT,'images');
+const CANDIDATE_FILE=path.join(OUT,'candidates.json');
+const CHECKPOINT_FILE=path.join(OUT,'catalog.checkpoint.json');
 const PAGE=300;
 const MAX_OFFSET=100000;
 const LICENSES=['CC0_1_0','CC_BY_4_0','CC_BY_3_0','CC_BY_2_0','CC_BY_SA_4_0','CC_BY_SA_3_0','CC_BY_SA_2_0'];
@@ -68,39 +70,50 @@ async function mapLimit(items,limit,fn){
   await Promise.all(workers);
 }
 await fs.mkdir(IMG,{recursive:true});
-const taxa=new Map();
-let exhausted=false;
-for(let base=0;base<MAX_OFFSET&&taxa.size<TARGET&&!exhausted;base+=PAGE*8){
-  const offsets=Array.from({length:8},(_,i)=>base+i*PAGE).filter(x=>x<MAX_OFFSET);
-  const pages=await Promise.all(offsets.map(async offset=>{
-    const url=API+'/occurrence/search?kingdomKey=1&media_type=StillImage&limit='+PAGE+'&offset='+offset;
-    return {offset,page:await json(url)};
-  }));
-  pages.sort((x,y)=>x.offset-y.offset);
-  for(const {offset,page} of pages){
-    for(const o of page.results||[]){
-      const key=o.speciesKey||o.acceptedTaxonKey;
-      const scientificName=o.acceptedScientificName||o.species;
-      if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
-      const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&/^https:\/\//i.test(m.identifier)&&goodLicense(m.license));
-      if(!media)continue;
-      taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),className:o.class||'',media});
+let candidates=[];
+try {
+  const saved=JSON.parse(await fs.readFile(CANDIDATE_FILE,'utf8'));
+  if(Array.isArray(saved)) candidates=saved;
+} catch {}
+if(candidates.length<TARGET){
+  const taxa=new Map(candidates.map(t=>[t.key,t]));
+  let exhausted=false;
+  for(let base=0;base<MAX_OFFSET&&taxa.size<TARGET&&!exhausted;base+=PAGE*8){
+    const offsets=Array.from({length:8},(_,i)=>base+i*PAGE).filter(x=>x<MAX_OFFSET);
+    const pages=await Promise.all(offsets.map(async offset=>({offset,page:await json(API+'/occurrence/search?kingdomKey=1&media_type=StillImage&limit='+PAGE+'&offset='+offset)})));
+    pages.sort((x,y)=>x.offset-y.offset);
+    for(const {offset,page} of pages){
+      for(const o of page.results||[]){
+        const key=o.speciesKey||o.acceptedTaxonKey;
+        const scientificName=o.acceptedScientificName||o.species;
+        if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
+        const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&/^https:\\/\\//i.test(m.identifier)&&goodLicense(m.license));
+        if(!media)continue;
+        taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),className:o.class||'',media});
+        if(taxa.size>=TARGET)break;
+      }
       if(taxa.size>=TARGET)break;
+      if(page.endOfRecords||!(page.results||[]).length)exhausted=true;
     }
-    if(taxa.size>=TARGET)break;
-    if(page.endOfRecords||!(page.results||[]).length)exhausted=true;
+    candidates=[...taxa.values()];
+    await fs.writeFile(CANDIDATE_FILE,JSON.stringify(candidates));
+    console.log('Candidate taxa checkpoint: '+candidates.length+'/'+TARGET);
   }
-  console.log('Candidate taxa: '+taxa.size+'/'+TARGET+' (scanned through offset '+(base+PAGE*8-PAGE)+')');
 }
-const candidates=[...taxa.values()];
+
 if(candidates.length<TARGET)throw new Error('Only '+candidates.length+' unique taxa with reusable image records found; refusing to build a misleading 5,000-species APK.');
-const records=[];
+let records=[];
+try { const saved=JSON.parse(await fs.readFile(CHECKPOINT_FILE,'utf8')); if(Array.isArray(saved)) records=saved; } catch {}
+const doneKeys=new Set(records.map(x=>x.key));
 let completed=0,failed=0,totalBytes=0;
-await mapLimit(candidates,16,async(t)=>{
+const pending=candidates.filter(t=>!doneKeys.has(t.key));
+await mapLimit(pending,16,async(t)=>{
   const filename=String(t.key)+'.webp';
   const filepath=path.join(IMG,filename);
   try{
-    const bytes=await downloadImage(t.media.identifier,filepath);
+    let bytes=0;
+    try { const st=await fs.stat(filepath); if(st.size>=1500) bytes=st.size; else throw Error('bad cached image'); }
+    catch { bytes=await downloadImage(t.media.identifier,filepath); }
     totalBytes+=bytes;
     records.push({
       key:t.key,scientificName:t.scientificName,commonName:t.commonName||'',
@@ -115,8 +128,12 @@ await mapLimit(candidates,16,async(t)=>{
     console.warn('Skipped '+t.scientificName+': '+e.message);
   }
   completed++;
-  if(completed%25===0)console.log('Images '+completed+'/'+candidates.length+'; usable '+records.length+'; failed '+failed);
+  if(completed%10===0){
+    await fs.writeFile(CHECKPOINT_FILE,JSON.stringify(records));
+    console.log('Images '+completed+'/'+pending.length+' this run; usable '+records.length+'; failed '+failed+' (checkpoint saved)');
+  }
 });
+await fs.writeFile(CHECKPOINT_FILE,JSON.stringify(records));
 records.sort((a,b)=>a.scientificName.localeCompare(b.scientificName));
 if(records.length<TARGET)throw new Error('Only '+records.length+' valid bundled images remained after download; target is '+TARGET+'.');
 const catalog={version:1,generatedAt:new Date().toISOString(),count:records.length,fullyOffline:true,records};
