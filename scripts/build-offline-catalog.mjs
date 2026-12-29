@@ -89,7 +89,7 @@ if(candidates.length<TARGET){
         if(!key||!scientificName||!o.classKey||taxa.has(key))continue;
         const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&/^https:\\/\\//i.test(m.identifier)&&goodLicense(m.license));
         if(!media)continue;
-        taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),className:o.class||'',media});
+        taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),kingdom:o.kingdom||'Animalia',phylum:o.phylum||'',className:o.class||'',order:o.order||'',family:o.family||'',genus:o.genus||'',iucnRedListCategory:o.iucnRedListCategory||'',media});
         if(taxa.size>=TARGET)break;
       }
       if(taxa.size>=TARGET)break;
@@ -118,8 +118,9 @@ await mapLimit(pending,16,async(t)=>{
     records.push({
       key:t.key,scientificName:t.scientificName,commonName:t.commonName||'',
       englishName:t.commonName||'',group:t.group,className:t.className,offline:true,
+      taxonomy:{kingdom:t.kingdom||'Animalia',phylum:t.phylum||'',class:t.className||'',order:t.order||'',family:t.family||'',genus:t.genus||''},
       photo:{url:'/offline/images/'+filename,creator:t.media.creator||t.media.rightsHolder||'GBIF media contributor',license:t.media.license||'',reference:t.media.references||t.media.identifier,occurrence:t.media.key||null},
-      facts:{description:'',habitat:'',diet:'',behavior:'',reproduction:'',lifespan:'',enemies:'',predators:'',prey:'',status:''},
+      facts:{description:'',habitat:'',diet:'',behavior:'',reproduction:'',lifespan:'',enemies:'',predators:'',prey:'',status:t.iucnRedListCategory||''},
       source:{gbif:'https://www.gbif.org/species/'+t.key,occurrence:t.media.references||''}
     });
   }catch(e){
