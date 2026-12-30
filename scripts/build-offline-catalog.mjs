@@ -4,6 +4,7 @@ import sharp from 'sharp';
 
 const API='https://api.gbif.org/v1';
 const TARGET=5000;
+const CANDIDATE_TARGET=5400;
 const OUT='public/offline';
 const IMG=path.join(OUT,'images');
 const CANDIDATE_FILE=path.join(OUT,'candidates.json');
@@ -75,15 +76,15 @@ try {
   const saved=JSON.parse(await fs.readFile(CANDIDATE_FILE,'utf8'));
   if(Array.isArray(saved)) candidates=saved;
 } catch {}
-if(candidates.length<TARGET){
+if(candidates.length<CANDIDATE_TARGET){
   const taxa=new Map(candidates.map(t=>[t.key,t]));
   const classData=await json(API+'/species/search?rank=CLASS&higherTaxonKey=1&limit=1000');
   const classes=(classData.results||[]).filter(x=>x.key).map(x=>({key:x.key,name:x.scientificName||''}));
   console.log('Searching '+classes.length+' animal classes for additional licensed species photos.');
   for(const cls of classes){
-    if(taxa.size>=TARGET)break;
+    if(taxa.size>=CANDIDATE_TARGET)break;
     let exhausted=false;
-    for(let base=0;base<MAX_OFFSET&&taxa.size<TARGET&&!exhausted;base+=PAGE*8){
+    for(let base=0;base<MAX_OFFSET&&taxa.size<CANDIDATE_TARGET&&!exhausted;base+=PAGE*8){
       const offsets=Array.from({length:8},(_,i)=>base+i*PAGE).filter(x=>x<MAX_OFFSET);
       const pages=await Promise.all(offsets.map(async offset=>{
         const limit=Math.min(PAGE,MAX_OFFSET-offset);
@@ -98,9 +99,9 @@ if(candidates.length<TARGET){
           const media=(o.media||[]).find(m=>m.type==='StillImage'&&m.identifier&&String(m.identifier).startsWith('https://')&&goodLicense(m.license));
           if(!media)continue;
           taxa.set(key,{key,scientificName,commonName:o.vernacularName||'',group:category(o.class),kingdom:o.kingdom||'Animalia',phylum:o.phylum||'',className:o.class||'',order:o.order||'',family:o.family||'',genus:o.genus||'',iucnRedListCategory:o.iucnRedListCategory||'',media});
-          if(taxa.size>=TARGET)break;
+          if(taxa.size>=CANDIDATE_TARGET)break;
         }
-        if(taxa.size>=TARGET)break;
+        if(taxa.size>=CANDIDATE_TARGET)break;
         if(page.endOfRecords||!(page.results||[]).length)exhausted=true;
       }
       candidates=[...taxa.values()];
@@ -146,6 +147,7 @@ await mapLimit(pending,16,async(t)=>{
 await fs.writeFile(CHECKPOINT_FILE,JSON.stringify(records));
 records.sort((a,b)=>a.scientificName.localeCompare(b.scientificName));
 if(records.length<TARGET)throw new Error('Only '+records.length+' valid bundled images remained after download; target is '+TARGET+'.');
+records=records.slice(0,TARGET);
 const catalog={version:1,generatedAt:new Date().toISOString(),count:records.length,fullyOffline:true,records};
 await fs.writeFile(path.join(OUT,'catalog.json'),JSON.stringify(catalog));
 console.log('OFFLINE CATALOG READY: '+records.length+' species, '+(totalBytes/1024/1024).toFixed(1)+' MiB images, '+failed+' failed downloads.');
