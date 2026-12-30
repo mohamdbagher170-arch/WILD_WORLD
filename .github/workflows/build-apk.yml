@@ -50,6 +50,17 @@ jobs:
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android
+      - name: Set Android compatibility and package identity
+        working-directory: android
+        shell: bash
+        run: |
+          echo "Checking generated Android project"
+          test -f app/build.gradle
+          grep -q 'applicationId' app/build.gradle
+          sed -i 's/minSdkVersion [0-9][0-9]*/minSdkVersion 23/g' app/build.gradle
+          sed -i 's/targetSdkVersion [0-9][0-9]*/targetSdkVersion 35/g' app/build.gradle
+          echo "Android app configuration:"
+          grep -nE 'applicationId|minSdkVersion|targetSdkVersion' app/build.gradle
       - name: Build Android APK (retry transient Maven errors)
         working-directory: android
         shell: bash
