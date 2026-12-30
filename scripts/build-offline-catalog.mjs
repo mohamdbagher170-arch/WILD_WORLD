@@ -114,6 +114,36 @@ if(candidates.length<CANDIDATE_TARGET){
 if(candidates.length<TARGET)throw new Error('Only '+candidates.length+' unique taxa with reusable image records found; refusing to build a misleading 5,000-species APK.');
 let records=[];
 try { const saved=JSON.parse(await fs.readFile(CHECKPOINT_FILE,'utf8')); if(Array.isArray(saved)) records=saved; } catch {}
+// Enrich every species with language-tagged names and sourced encyclopedia summaries.
+async function enrichRecord(record){
+  if(record.facts?.descriptionFa && record.persianName && record.englishName)return record;
+  try{
+    const names=await json(API+'/species/'+record.key+'/vernacularNames');
+    const list=Array.isArray(names)?names:[];
+    const faName=list.find(x=>['fa','fas','per'].includes(String(x.language||'').toLowerCase()))?.vernacularName||'';
+    const enName=list.find(x=>['en','eng'].includes(String(x.language||'').toLowerCase()))?.vernacularName||record.englishName||record.commonName||'';
+    record.persianName=record.persianName||faName;
+    record.englishName=record.englishName||enName;
+  }catch{}
+  try{
+    const title=encodeURIComponent(record.scientificName.replace(/ /g,'_'));
+    const summary=await json('https://en.wikipedia.org/api/rest_v1/page/summary/'+title);
+    const english=String(summary.extract||'').trim();
+    if(english && !record.facts?.descriptionEn){
+      record.facts=record.facts||{};
+      record.facts.descriptionEn=english;
+      try{
+        const tr=await json('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t&q='+encodeURIComponent(english.slice(0,3500)));
+        const translated=Array.isArray(tr?.[0])?tr[0].map(x=>x?.[0]||'').join(''):'';
+        if(translated)record.facts.descriptionFa=translated;
+      }catch{}
+    }
+  }catch{}
+  record.persianName=record.persianName||'';
+  record.englishName=record.englishName||record.commonName||'';
+  record.facts=record.facts||{};
+  return record;
+}
 const doneKeys=new Set(records.map(x=>x.key));
 let completed=0,failed=0,totalBytes=0;
 const pending=candidates.filter(t=>!doneKeys.has(t.key));
@@ -144,6 +174,17 @@ await mapLimit(pending,16,async(t)=>{
     console.log('Images '+completed+'/'+pending.length+' this run; usable '+records.length+'; failed '+failed+' (checkpoint saved)');
   }
 });
+// Existing checkpoints also need enrichment; old builds stored empty facts.
+let enriched=0;
+await mapLimit(records,8,async(record)=>{
+  await enrichRecord(record);
+  enriched++;
+  if(enriched%25===0){
+    await fs.writeFile(CHECKPOINT_FILE,JSON.stringify(records));
+    console.log('Species names and descriptions enriched: '+enriched+'/'+records.length);
+  }
+});
+await fs.writeFile(CHECKPOINT_FILE,JSON.stringify(records));
 await fs.writeFile(CHECKPOINT_FILE,JSON.stringify(records));
 records.sort((a,b)=>a.scientificName.localeCompare(b.scientificName));
 if(records.length<TARGET)throw new Error('Only '+records.length+' valid bundled images remained after download; target is '+TARGET+'.');
