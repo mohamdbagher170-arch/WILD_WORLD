@@ -124,6 +124,13 @@ async function enrichRecord(record){
     const enName=list.find(x=>['en','eng'].includes(String(x.language||'').toLowerCase()))?.vernacularName||record.englishName||record.commonName||'';
     record.persianName=record.persianName||faName;
     record.englishName=record.englishName||enName;
+    if(!record.persianName && record.englishName){
+      try{
+        const trName=await json('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t&q='+encodeURIComponent(record.englishName));
+        const translatedName=Array.isArray(trName?.[0])?trName[0].map(x=>x?.[0]||'').join(''):'';
+        if(translatedName)record.persianName=translatedName;
+      }catch{}
+    }
   }catch{}
   try{
     const title=encodeURIComponent(record.scientificName.replace(/ /g,'_'));
