@@ -58,9 +58,12 @@ jobs:
           test -f app/build.gradle
           grep -q 'applicationId' app/build.gradle
           sed -i 's/minSdkVersion [0-9][0-9]*/minSdkVersion 23/g' app/build.gradle
-          sed -i 's/targetSdkVersion [0-9][0-9]*/targetSdkVersion 35/g' app/build.gradle
+          if [ -f variables.gradle ]; then
+            sed -i 's/minSdkVersion = [0-9][0-9]*/minSdkVersion = 23/g' variables.gradle
+            sed -i 's/targetSdkVersion = [0-9][0-9]*/targetSdkVersion = 35/g' variables.gradle
+          fi
           echo "Android app configuration:"
-          grep -nE 'applicationId|minSdkVersion|targetSdkVersion' app/build.gradle
+          grep -nE 'applicationId|minSdkVersion|targetSdkVersion' app/build.gradle variables.gradle || true
       - name: Build Android APK (retry transient Maven errors)
         working-directory: android
         shell: bash
