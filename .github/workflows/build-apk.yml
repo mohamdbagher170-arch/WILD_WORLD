@@ -46,6 +46,8 @@ jobs:
         with:
           path: public/offline
           key: wild-world-offline-${{ github.run_id }}
+      - name: Enrich cached catalog with Persian names and scientific descriptions
+        run: node scripts/enrich-offline-catalog.mjs
       - name: Generate branded Android app icons
         run: |
           sudo apt-get update
