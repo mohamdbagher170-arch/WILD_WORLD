@@ -15,7 +15,7 @@ async function getJson(url){
 }
 async function translate(text){
   if(!text)return '';
-  const chunks=text.match(/[\\s\\S]{1,3000}/g)||[];
+  const chunks=text.match(/[\s\S]{1,3000}/g)||[];
   const out=[];
   for(const chunk of chunks){
     try{
