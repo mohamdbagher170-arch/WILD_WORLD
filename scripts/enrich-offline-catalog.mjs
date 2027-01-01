@@ -5,27 +5,24 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function getJson(url){
   for(let n=0;n<6;n++){
     try{
-      const r=await fetch(url,{headers:{accept:'application/json','user-agent':'WILD-WORLD/1.1 (offline encyclopedia)'}});
+      const r=await fetch(url,{headers:{accept:'application/json','user-agent':'WILD-WORLD/2.0 (offline wildlife encyclopedia)'}});
       if(r.ok)return await r.json();
       if(r.status!==429&&r.status<500)throw new Error('HTTP '+r.status);
     }catch(e){if(n===5)throw e;}
-    await sleep(Math.min(12000,900*Math.pow(2,n)));
+    await sleep(Math.min(15000,1000*Math.pow(2,n)));
   }
   throw new Error('Request failed');
 }
 function persianTransliteration(value){
   let s=String(value||'').toLowerCase().replace(/[_-]+/g,' ').trim();
-  const pairs=[
-    [/sch/g,'ش'],[/sh/g,'ش'],[/ch/g,'چ'],[/zh/g,'ژ'],[/kh/g,'خ'],[/gh/g,'غ'],[/ph/g,'ف'],[/th/g,'ث'],[/ck/g,'ک'],[/qu/g,'کو'],[/oo/g,'و'],[/ee/g,'ی'],[/ou/g,'او'],[/tion\b/g,'شن']
-  ];
+  const pairs=[[/sch/g,'ش'],[/sh/g,'ش'],[/ch/g,'چ'],[/zh/g,'ژ'],[/kh/g,'خ'],[/gh/g,'غ'],[/ph/g,'ف'],[/th/g,'ث'],[/ck/g,'ک'],[/qu/g,'کو'],[/oo/g,'و'],[/ee/g,'ی'],[/ou/g,'او'],[/tion\\b/g,'شن']];
   for(const [re,to] of pairs)s=s.replace(re,to);
   const map={a:'ا',b:'ب',c:'ک',d:'د',e:'ا',f:'ف',g:'گ',h:'ه',i:'ی',j:'ج',k:'ک',l:'ل',m:'م',n:'ن',o:'و',p:'پ',q:'ق',r:'ر',s:'س',t:'ت',u:'و',v:'و',w:'و',x:'کس',y:'ی',z:'ز',' ':' '};
-  return [...s].map(ch=>map[ch]??ch).join('').replace(/\s+/g,' ').trim();
+  return [...s].map(ch=>map[ch]??ch).join('').replace(/\\s+/g,' ').trim();
 }
 async function translate(text){
   if(!text)return '';
-  const chunks=String(text).match(/[\s\S]{1,2500}/g)||[];
-  const out=[];
+  const chunks=String(text).match(/[\\s\\S]{1,3800}/g)||[],out=[];
   for(const chunk of chunks){
     let translated='';
     for(let attempt=0;attempt<4&&!translated;attempt++){
@@ -33,104 +30,112 @@ async function translate(text){
         const data=await getJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fa&dt=t&q='+encodeURIComponent(chunk));
         translated=Array.isArray(data?.[0])?data[0].map(x=>x?.[0]||'').join('').trim():'';
       }catch{}
-      if(!translated)await sleep(1200*(attempt+1));
+      if(!translated)await sleep(1000*(attempt+1));
     }
-    out.push(translated);
-    await sleep(180);
+    out.push(translated);await sleep(150);
   }
   return out.join(' ').trim();
 }
 async function namesFor(record){
   try{
-    const data=await getJson('https://api.gbif.org/v1/species/'+record.key+'/vernacularNames');
-    const rows=Array.isArray(data)?data:[];
-    const fa=rows.find(x=>['fa','fas','per'].includes(String(x.language||'').toLowerCase()))?.vernacularName||'';
-    const en=rows.find(x=>['en','eng'].includes(String(x.language||'').toLowerCase()))?.vernacularName||'';
-    if(fa)record.persianName=fa;
-    if(en)record.englishName=en;
+    const rows=await getJson('https://api.gbif.org/v1/species/'+record.key+'/vernacularNames');
+    const list=Array.isArray(rows)?rows:[];
+    const fa=list.find(x=>['fa','fas','per'].includes(String(x.language||'').toLowerCase()))?.vernacularName||'';
+    const en=list.find(x=>['en','eng'].includes(String(x.language||'').toLowerCase()))?.vernacularName||'';
+    if(fa)record.persianName=fa;if(en)record.englishName=en;
   }catch{}
   record.englishName=record.englishName||record.commonName||record.scientificName;
   if(!record.persianName){
     const translated=await translate(record.englishName);
     record.persianName=translated||persianTransliteration(record.englishName);
-    record.persianNameSource=translated?'machine-translated':'scientific-or-common-name-transliteration';
+    record.persianNameSource=translated?'machine-translated':'transliteration-fallback';
   }
 }
-async function wikipediaSummary(record){
-  const candidates=[record.englishName,record.commonName,record.scientificName].filter(Boolean);
-  for(const term of candidates){
+const sectionRules=[
+  ['habitat',/habitat|range|distribution|ecology|environment|where it lives|natural range/i],
+  ['diet',/diet|feeding|food|nutrition|foraging/i],
+  ['behavior',/behavio(u)?r|ecology|social|activity|communication/i],
+  ['reproduction',/reproduction|breeding|mating|life cycle|development|nesting/i],
+  ['lifespan',/lifespan|longevity|life span|age/i],
+  ['enemies',/predator|predation|threats|enemies|defen[cs]e/i],
+  ['predators',/predator|predation|enemies/i],
+  ['prey',/prey|feeding|diet|foraging/i]
+];
+function cleanWiki(s){
+  return String(s||'').replace(/\\{\\{[\\s\\S]*?\\}\\}/g,' ').replace(/\\[\\[([^\\]|]+\\|)?([^\\]]+)\\]\\]/g,'$2').replace(/\\[https?:\\/\\/[^ ]+ ([^\\]]+)\\]/g,'$1').replace(/<ref[\\s\\S]*?<\\/ref>/gi,' ').replace(/<[^>]+>/g,' ').replace(/'{2,}/g,'').replace(/&nbsp;/g,' ').replace(/\\s+/g,' ').trim();
+}
+async function wikipediaFacts(record){
+  const terms=[record.scientificName,record.englishName,record.commonName].filter(Boolean);
+  let title='';
+  for(const term of terms){
     try{
-      const search=await getJson('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(term)+'&srlimit=3&format=json');
-      const hits=search?.query?.search||[];
-      for(const hit of hits){
-        const title=String(hit.title||'').replace(/ /g,'_');
-        if(!title)continue;
-        try{
-          const summary=await getJson('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title));
-          const description=String(summary.extract||'').trim();
-          if(description.length>80)return description;
-        }catch{}
-      }
+      const data=await getJson('https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent('"'+term+'"')+'&srlimit=5&format=json');
+      const hits=data?.query?.search||[];
+      const exact=hits.find(h=>String(h.title||'').toLowerCase()===String(term).toLowerCase());
+      const hit=exact||hits[0];if(hit?.title){title=hit.title;break;}
     }catch{}
   }
-  return '';
-}
-const taxonomyFa={
-  Mammalia:'پستانداران',Aves:'پرندگان',Reptilia:'خزندگان',Amphibia:'دوزیستان',
-  Actinopterygii:'ماهیان پرتوباله',Chondrichthyes:'ماهیان غضروفی',Insecta:'حشرات',
-  Arachnida:'عنکبوتیان',Malacostraca:'سخت‌پوستان',Gastropoda:'شکم‌پایان',
-  Bivalvia:'دوکفه‌ای‌ها',Anthozoa:'مرجان‌سانان',Hydrozoa:'آب‌جَکان'
-};
-function fallbackDescription(record){
-  const t=record.taxonomy||{};
-  const cls=taxonomyFa[t.class]||taxonomyFa[record.className]||'جانوران';
-  const bits=[];
-  if(t.phylum)bits.push('شاخه '+t.phylum);
-  if(t.order)bits.push('راسته '+t.order);
-  if(t.family)bits.push('خانواده '+t.family);
-  if(t.genus)bits.push('سرده '+t.genus);
-  const classification=bits.length?' در رده‌بندی زیستی، '+bits.join('، ')+' برای آن ثبت شده است.':'';
-  return 'این گونه با نام علمی «'+record.scientificName+'» در گروه '+cls+' قرار می‌گیرد.'+classification+' این متن بر پایه اطلاعات رده‌بندی ثبت‌شده تهیه شده است؛ برای این گونه هنوز شرح اختصاصی و تأییدشده‌ای درباره زیستگاه، تغذیه و رفتار در منابع متصل‌شده پیدا نشده است.';
+  if(!title)return {};
+  let raw='';
+  try{
+    const page=await getJson('https://en.wikipedia.org/w/api.php?action=parse&page='+encodeURIComponent(title)+'&prop=wikitext&format=json&formatversion=2');
+    raw=page?.parse?.wikitext||'';
+  }catch{return {}}
+  const headings=[...raw.matchAll(/^={2,3}\\s*(.*?)\\s*={2,3}\\s*$/gm)];
+  const found={};
+  for(let i=0;i<headings.length;i++){
+    const heading=cleanWiki(headings[i][1]),start=headings[i].index+headings[i][0].length,end=i+1<headings.length?headings[i+1].index:raw.length;
+    const body=cleanWiki(raw.slice(start,end));
+    if(body.length<90)continue;
+    for(const [key,re] of sectionRules){
+      if(re.test(heading)&&!found[key])found[key]=body.slice(0,1500);
+    }
+  }
+  const unique={};
+  for(const [key,value] of Object.entries(found))if(value)unique[key]=value;
+  return unique;
 }
 async function worker(items,limit,fn){
   let index=0,done=0;
   await Promise.all(Array.from({length:limit},async()=>{
-    while(true){
-      const i=index++;
-      if(i>=items.length)return;
-      await fn(items[i]);
-      done++;
-      if(done%25===0)console.log('Enriched '+done+'/'+items.length);
-    }
+    while(true){const i=index++;if(i>=items.length)return;try{await fn(items[i])}catch(e){console.warn('Enrichment failed:',items[i].scientificName,e.message)}done++;if(done%25===0)console.log('Detailed species enrichment '+done+'/'+items.length)}
   }));
 }
 const catalog=JSON.parse(await fs.readFile(file,'utf8'));
 if(!Array.isArray(catalog.records)||catalog.records.length<5000)throw new Error('Offline catalog is missing or has fewer than 5,000 records.');
-let names=0,descriptions=0,translatedNames=0,transliteratedNames=0,sourcedDescriptions=0;
-await worker(catalog.records,6,async record=>{
-  if(!record.persianName||!record.englishName)await namesFor(record);
-  if(!record.persianName){
-    record.persianName=persianTransliteration(record.scientificName);
-    record.persianNameSource='scientific-name-transliteration';
-  }
-  if(record.persianNameSource==='machine-translated')translatedNames++;
-  else if(record.persianNameSource)transliteratedNames++;
+let persianNames=0,descriptions=0,fieldCounts={};
+await worker(catalog.records,5,async record=>{
   record.facts=record.facts||{};
+  if(!record.persianName||!record.englishName)await namesFor(record);
+  if(!record.persianName){record.persianName=persianTransliteration(record.scientificName);record.persianNameSource='transliteration-fallback'}
+  persianNames++;
   if(!record.facts.descriptionEn||String(record.facts.descriptionEn).length<80){
-    const description=await wikipediaSummary(record);
-    if(description)record.facts.descriptionEn=description;
+    try{
+      const d=await getJson('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(record.scientificName.replace(/ /g,'_')));
+      if(String(d.extract||'').length>80)record.facts.descriptionEn=d.extract.trim();
+    }catch{}
   }
-  if(!record.facts.descriptionFa&&record.facts.descriptionEn){
-    const fa=await translate(record.facts.descriptionEn.slice(0,5000));
-    if(fa)record.facts.descriptionFa=fa;
+  if(record.facts.descriptionEn&&!record.facts.descriptionFa)record.facts.descriptionFa=await translate(record.facts.descriptionEn.slice(0,5000));
+  if(record.facts.descriptionFa||record.facts.descriptionEn)descriptions++;
+  const existing=Object.keys(record.facts).filter(k=>['habitat','diet','behavior','reproduction','lifespan','enemies','predators','prey'].includes(k)&&record.facts[k]);
+  if(existing.length<5){
+    const sourced=await wikipediaFacts(record);
+    for(const [key,value] of Object.entries(sourced)){
+      if(!record.facts[key])record.facts[key]=value;
+    }
   }
-  if(record.facts.descriptionFa||record.facts.descriptionEn)sourcedDescriptions++;
-  if(!record.facts.descriptionFa)record.facts.descriptionFa=fallbackDescription(record);
-  names++;
-  descriptions++;
-  if(names%25===0)console.log('Persian names '+names+'/5000; descriptions '+descriptions+'/5000');
+  const fields=['habitat','diet','behavior','reproduction','lifespan','enemies','predators','prey'];
+  const toTranslate=fields.filter(k=>record.facts[k]&&!record.facts[k+'Fa']);
+  if(toTranslate.length){
+    const marker='\\n<<<FIELD>>>\\n';
+    const joined=toTranslate.map(k=>record.facts[k]).join(marker);
+    const fa=await translate(joined);
+    const parts=fa.split(/\\n?<<<FIELD>>>\\n?/);
+    toTranslate.forEach((k,i)=>{if(parts[i]?.trim())record.facts[k+'Fa']=parts[i].trim()});
+  }
+  for(const key of fields)if(record.facts[key]||record.facts[key+'Fa'])fieldCounts[key]=(fieldCounts[key]||0)+1;
 });
 catalog.generatedAt=new Date().toISOString();
-catalog.localization={processed:catalog.records.length,persianNames:names,descriptions,translatedNames,transliteratedNames,sourcedDescriptions,fallbackDescriptions:descriptions-sourcedDescriptions};
+catalog.enrichment={processed:catalog.records.length,persianNames,descriptions,fieldCounts,method:'GBIF vernacular names + Wikipedia species summaries and matching article sections; machine translation is labelled by source metadata.'};
 await fs.writeFile(file,JSON.stringify(catalog));
-console.log('Localization complete: '+names+' Persian names; '+descriptions+' Persian descriptions; '+translatedNames+' translated names; '+transliteratedNames+' transliterated names; '+sourcedDescriptions+' sourced descriptions.');
+console.log('WILD WORLD enrichment complete: '+persianNames+' Persian names; '+descriptions+' sourced descriptions; field coverage '+JSON.stringify(fieldCounts));
