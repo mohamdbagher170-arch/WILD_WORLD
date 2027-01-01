@@ -15,14 +15,14 @@ async function getJson(url){
 }
 function persianTransliteration(value){
   let s=String(value||'').toLowerCase().replace(/[_-]+/g,' ').trim();
-  const pairs=[[/sch/g,'ش'],[/sh/g,'ش'],[/ch/g,'چ'],[/zh/g,'ژ'],[/kh/g,'خ'],[/gh/g,'غ'],[/ph/g,'ف'],[/th/g,'ث'],[/ck/g,'ک'],[/qu/g,'کو'],[/oo/g,'و'],[/ee/g,'ی'],[/ou/g,'او'],[/tion\\b/g,'شن']];
+  const pairs=[[/sch/g,'ش'],[/sh/g,'ش'],[/ch/g,'چ'],[/zh/g,'ژ'],[/kh/g,'خ'],[/gh/g,'غ'],[/ph/g,'ف'],[/th/g,'ث'],[/ck/g,'ک'],[/qu/g,'کو'],[/oo/g,'و'],[/ee/g,'ی'],[/ou/g,'او'],[/tion\b/g,'شن']];
   for(const [re,to] of pairs)s=s.replace(re,to);
   const map={a:'ا',b:'ب',c:'ک',d:'د',e:'ا',f:'ف',g:'گ',h:'ه',i:'ی',j:'ج',k:'ک',l:'ل',m:'م',n:'ن',o:'و',p:'پ',q:'ق',r:'ر',s:'س',t:'ت',u:'و',v:'و',w:'و',x:'کس',y:'ی',z:'ز',' ':' '};
-  return [...s].map(ch=>map[ch]??ch).join('').replace(/\\s+/g,' ').trim();
+  return [...s].map(ch=>map[ch]??ch).join('').replace(/\s+/g,' ').trim();
 }
 async function translate(text){
   if(!text)return '';
-  const chunks=String(text).match(/[\\s\\S]{1,3800}/g)||[],out=[];
+  const chunks=String(text).match(/[\s\S]{1,3800}/g)||[],out=[];
   for(const chunk of chunks){
     let translated='';
     for(let attempt=0;attempt<4&&!translated;attempt++){
@@ -62,7 +62,7 @@ const sectionRules=[
   ['prey',/prey|feeding|diet|foraging/i]
 ];
 function cleanWiki(s){
-  return String(s||'').replace(/\\{\\{[\\s\\S]*?\\}\\}/g,' ').replace(/\\[\\[([^\\]|]+\\|)?([^\\]]+)\\]\\]/g,'$2').replace(/\\[https?:\\/\\/[^ ]+ ([^\\]]+)\\]/g,'$1').replace(/<ref[\\s\\S]*?<\\/ref>/gi,' ').replace(/<[^>]+>/g,' ').replace(/'{2,}/g,'').replace(/&nbsp;/g,' ').replace(/\\s+/g,' ').trim();
+  return String(s||'').replace(/\{\{[\s\S]*?\}\}/g,' ').replace(/\[\[([^\]|]+\|)?([^\]]+)\]\]/g,'$2').replace(/\[https?:\/\/[^ ]+ ([^\]]+)\]/g,'$1').replace(/<ref[\s\S]*?<\/ref>/gi,' ').replace(/<[^>]+>/g,' ').replace(/'{2,}/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
 }
 async function wikipediaFacts(record){
   const terms=[record.scientificName,record.englishName,record.commonName].filter(Boolean);
@@ -81,7 +81,7 @@ async function wikipediaFacts(record){
     const page=await getJson('https://en.wikipedia.org/w/api.php?action=parse&page='+encodeURIComponent(title)+'&prop=wikitext&format=json&formatversion=2');
     raw=page?.parse?.wikitext||'';
   }catch{return {}}
-  const headings=[...raw.matchAll(/^={2,3}\\s*(.*?)\\s*={2,3}\\s*$/gm)];
+  const headings=[...raw.matchAll(/^={2,3}\s*(.*?)\s*={2,3}\s*$/gm)];
   const found={};
   for(let i=0;i<headings.length;i++){
     const heading=cleanWiki(headings[i][1]),start=headings[i].index+headings[i][0].length,end=i+1<headings.length?headings[i+1].index:raw.length;
@@ -127,10 +127,10 @@ await worker(catalog.records,5,async record=>{
   const fields=['habitat','diet','behavior','reproduction','lifespan','enemies','predators','prey'];
   const toTranslate=fields.filter(k=>record.facts[k]&&!record.facts[k+'Fa']);
   if(toTranslate.length){
-    const marker='\\n<<<FIELD>>>\\n';
+    const marker='\n<<<FIELD>>>\n';
     const joined=toTranslate.map(k=>record.facts[k]).join(marker);
     const fa=await translate(joined);
-    const parts=fa.split(/\\n?<<<FIELD>>>\\n?/);
+    const parts=fa.split(/\n?<<<FIELD>>>\n?/);
     toTranslate.forEach((k,i)=>{if(parts[i]?.trim())record.facts[k+'Fa']=parts[i].trim()});
   }
   for(const key of fields)if(record.facts[key]||record.facts[key+'Fa'])fieldCounts[key]=(fieldCounts[key]||0)+1;
